@@ -24,6 +24,7 @@ npm-debug.log*
 .vscode/
 .idea/
 .DS_Store
+.code0/
 Thumbs.db
 
 # Test coverage
