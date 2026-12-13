@@ -1,0 +1,16 @@
+{
+  "name": "supportdesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SupportDesk - MERN Stack Helpdesk & Ticket Management System",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server start",
+    "build:client": "npm --prefix client run build",
+    "seed:admin": "npm --prefix server run seed:admin",
+    "test:server": "npm --prefix server test",
+    "test:client": "npm --prefix client test",
+    "test": "npm run test:server && npm run test:client"
+  }
+}
