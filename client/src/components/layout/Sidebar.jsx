@@ -1,9 +1,14 @@
 import {
+  Activity,
+  Building2,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
   Mail,
   PlusCircle,
+  Settings,
+  ShieldCheck,
   Ticket,
   User,
   Users,
@@ -14,22 +19,47 @@ import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ open, onClose }) => {
   const { user, logout } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const role = user?.role;
+  const isSuperAdmin = role === 'super_admin';
+  const isAdmin = role === 'admin';
 
-  const navItems = isAdmin
+  const navItems = isSuperAdmin
     ? [
-        { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/admin/tickets', label: 'All Tickets', icon: Ticket },
-        { to: '/admin/users', label: 'Users', icon: Users },
-        { to: '/admin/settings', label: 'Email Settings', icon: Mail },
-        { to: '/admin/profile', label: 'Profile', icon: User },
+        { to: '/super-admin/dashboard', label: 'Overview', icon: LayoutDashboard },
+        { to: '/super-admin/organizations', label: 'Organizations', icon: Building2 },
+        { to: '/super-admin/api-keys', label: 'API Oversight', icon: KeyRound },
+        { to: '/super-admin/audit-logs', label: 'Audit Log', icon: ShieldCheck },
+        { to: '/super-admin/settings', label: 'Platform Settings', icon: Settings },
+        { to: '/super-admin/profile', label: 'Profile', icon: User },
       ]
-    : [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/tickets', label: 'My Tickets', icon: Ticket },
-        { to: '/tickets/new', label: 'Create Ticket', icon: PlusCircle },
-        { to: '/profile', label: 'Profile', icon: User },
-      ];
+    : isAdmin
+      ? [
+          { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { to: '/admin/tickets', label: 'All Tickets', icon: Ticket },
+          { to: '/admin/users', label: 'Users', icon: Users },
+          { to: '/admin/api-keys', label: 'API Keys', icon: KeyRound },
+          { to: '/admin/api-logs', label: 'API Logs', icon: Activity },
+          { to: '/admin/settings', label: 'Email Settings', icon: Mail },
+          { to: '/admin/profile', label: 'Profile', icon: User },
+        ]
+      : [
+          { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { to: '/tickets', label: 'My Tickets', icon: Ticket },
+          { to: '/tickets/new', label: 'Create Ticket', icon: PlusCircle },
+          { to: '/profile', label: 'Profile', icon: User },
+        ];
+
+  const homePath = isSuperAdmin
+    ? '/super-admin/dashboard'
+    : isAdmin
+      ? '/admin/dashboard'
+      : '/dashboard';
+
+  const subtitle = isSuperAdmin
+    ? 'Platform Owner'
+    : isAdmin
+      ? 'Org Console'
+      : 'Customer Portal';
 
   const linkClasses = ({ isActive }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -55,7 +85,7 @@ export const Sidebar = ({ open, onClose }) => {
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
           <NavLink
-            to={isAdmin ? '/admin/dashboard' : '/dashboard'}
+            to={homePath}
             className="flex items-center gap-2.5"
             onClick={onClose}
           >
@@ -64,9 +94,7 @@ export const Sidebar = ({ open, onClose }) => {
             </div>
             <div className="leading-tight">
               <div className="text-sm font-bold text-slate-900">SupportDesk</div>
-              <div className="text-[11px] font-medium text-slate-500">
-                {isAdmin ? 'Admin Console' : 'Customer Portal'}
-              </div>
+              <div className="text-[11px] font-medium text-slate-500">{subtitle}</div>
             </div>
           </NavLink>
           <button

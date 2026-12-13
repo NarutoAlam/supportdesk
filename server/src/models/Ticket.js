@@ -58,10 +58,39 @@ const ticketSchema = new mongoose.Schema(
       },
       default: 'open',
     },
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      default: null,
+    },
+    source: {
+      type: String,
+      enum: ['portal', 'api', 'widget'],
+      default: 'portal',
+    },
+    externalUserId: {
+      type: String,
+      trim: true,
+      maxlength: 150,
+      default: '',
+    },
+    requesterName: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: '',
+    },
+    requesterEmail: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 150,
+      default: '',
+    },
     customer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: [true, 'Customer reference is required'],
+      default: null,
     },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
@@ -74,6 +103,9 @@ const ticketSchema = new mongoose.Schema(
   }
 );
 
+ticketSchema.index({ organization: 1, createdAt: -1 });
+ticketSchema.index({ organization: 1, status: 1 });
+ticketSchema.index({ organization: 1, source: 1 });
 ticketSchema.index({ customer: 1, createdAt: -1 });
 ticketSchema.index({ status: 1 });
 ticketSchema.index({ priority: 1 });

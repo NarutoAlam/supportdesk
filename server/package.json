@@ -9,6 +9,8 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
+    "seed:super-admin": "node src/scripts/seedSuperAdmin.js",
+    "migrate:default-org": "node src/scripts/migrateDefaultOrg.js",
     "test": "node tests/run.js"
   },
   "dependencies": {

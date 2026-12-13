@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { Organization } from '../models/Organization.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -26,6 +27,16 @@ export const authenticate = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub);
   if (!user || !user.isActive) {
     throw new ApiError(401, 'Account is unavailable or inactive.');
+  }
+
+  if (user.role !== 'super_admin' && user.organization) {
+    const org = await Organization.findById(user.organization).select('isActive');
+    if (org && !org.isActive) {
+      throw new ApiError(
+        403,
+        'Your organization workspace has been suspended. Please contact platform support.'
+      );
+    }
   }
 
   req.user = user;

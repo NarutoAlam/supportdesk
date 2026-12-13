@@ -26,7 +26,8 @@ const csvCell = (value) => {
 };
 
 export const listAllTickets = asyncHandler(async (req, res) => {
-  const result = await listTickets(req.query, {}, req.user);
+  const scope = req.user.organization ? { organization: req.user.organization } : {};
+  const result = await listTickets(req.query, scope, req.user);
 
   res.status(200).json({
     success: true,

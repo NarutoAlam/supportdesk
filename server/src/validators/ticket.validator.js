@@ -68,6 +68,7 @@ export const listTicketsQuerySchema = z.object({
   status: z.enum([...TICKET_STATUSES, 'all', '']).optional(),
   priority: z.enum([...TICKET_PRIORITIES, 'all', '']).optional(),
   category: z.enum([...TICKET_CATEGORIES, 'all', '']).optional(),
+  source: z.enum(['portal', 'api', 'widget', 'all', '']).optional(),
   assignedTo: z.string().trim().max(100).optional(),
   dateFrom: z.string().optional(),
   dateTo: z.string().optional(),

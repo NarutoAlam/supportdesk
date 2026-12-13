@@ -25,10 +25,15 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ['customer', 'admin'],
-        message: 'Role must be either customer or admin',
+        values: ['customer', 'admin', 'super_admin'],
+        message: 'Role must be customer, admin, or super_admin',
       },
       default: 'customer',
+    },
+    organization: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Organization',
+      default: null,
     },
     isActive: {
       type: Boolean,
@@ -65,6 +70,7 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ role: 1 });
+userSchema.index({ organization: 1, role: 1 });
 
 userSchema.methods.toSafeObject = function toSafeObject() {
   return {
@@ -72,6 +78,7 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     name: this.name,
     email: this.email,
     role: this.role,
+    organization: this.organization || null,
     isActive: this.isActive,
     emailVerified: Boolean(this.emailVerified),
     createdAt: this.createdAt,

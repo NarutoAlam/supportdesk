@@ -9,9 +9,12 @@ import { getDbStateLabel } from './config/db.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import adminRoutes from './routes/admin.routes.js';
+import apiKeyRoutes from './routes/apiKey.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
+import superAdminRoutes from './routes/superAdmin.routes.js';
 import ticketRoutes from './routes/ticket.routes.js';
+import v1Routes from './routes/v1.routes.js';
 import { ApiError } from './utils/ApiError.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -75,7 +78,10 @@ export const createApp = () => {
   app.use('/api/auth', authRoutes);
   app.use('/api/tickets', ticketRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/admin', apiKeyRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/super-admin', superAdminRoutes);
+  app.use('/api/v1', v1Routes);
 
   // Serve built frontend in production when client/dist exists (single-origin deploy)
   if (fs.existsSync(clientDistPath)) {

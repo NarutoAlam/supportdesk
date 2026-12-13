@@ -486,20 +486,25 @@ export const TicketDetails = () => {
 
               <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Customer Information
+                  {ticket.source === 'api' ? 'API Requester' : 'Customer Information'}
                 </h3>
                 <div className="flex items-center gap-2.5 text-sm">
                   <UserIcon className="h-4 w-4 text-slate-400 shrink-0" />
                   <span className="font-medium text-slate-800">
-                    {ticket.customer?.name}
+                    {ticket.customer?.name || ticket.requesterName || 'External User'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm">
                   <Mail className="h-4 w-4 text-slate-400 shrink-0" />
                   <span className="text-slate-600 break-all">
-                    {ticket.customer?.email}
+                    {ticket.customer?.email || ticket.requesterEmail || '—'}
                   </span>
                 </div>
+                {ticket.externalUserId && (
+                  <p className="text-xs text-slate-500 font-mono">
+                    External ID: {ticket.externalUserId}
+                  </p>
+                )}
               </div>
 
               {activity.length > 0 && (
