@@ -7,21 +7,21 @@ import {
 
 export const createTicketSchema = z.object({
   title: z
-    .string({ required_error: 'Ticket title is required' })
+    .string({ error: 'Ticket title is required' })
     .trim()
     .min(5, 'Title must be at least 5 characters')
     .max(150, 'Title cannot exceed 150 characters'),
   description: z
-    .string({ required_error: 'Ticket description is required' })
+    .string({ error: 'Ticket description is required' })
     .trim()
     .min(10, 'Description must be at least 10 characters')
     .max(3000, 'Description cannot exceed 3000 characters'),
   category: z.enum(TICKET_CATEGORIES, {
-    errorMap: () => ({ message: 'Please select a valid category' }),
+    error: 'Please select a valid category',
   }),
   priority: z
     .enum(TICKET_PRIORITIES, {
-      errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
+      error: 'Priority must be low, medium, or high',
     })
     .default('medium'),
 });
@@ -49,15 +49,13 @@ export const updateTicketSchema = z
 
 export const updateStatusSchema = z.object({
   status: z.enum(TICKET_STATUSES, {
-    errorMap: () => ({
-      message: 'Status must be open, in_progress, resolved, or closed',
-    }),
+    error: 'Status must be open, in_progress, resolved, or closed',
   }),
 });
 
 export const updatePrioritySchema = z.object({
   priority: z.enum(TICKET_PRIORITIES, {
-    errorMap: () => ({ message: 'Priority must be low, medium, or high' }),
+    error: 'Priority must be low, medium, or high',
   }),
 });
 
@@ -88,5 +86,5 @@ export const listUsersQuerySchema = z.object({
 });
 
 export const updateUserStatusSchema = z.object({
-  isActive: z.boolean({ required_error: 'isActive boolean is required' }),
+  isActive: z.boolean({ error: 'isActive boolean is required' }),
 });
