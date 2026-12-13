@@ -127,16 +127,16 @@ Public registration can never create an administrator; the seed script is the on
 
 ## Screenshots
 
-> Screenshots are placeholders for now — capture them after running the app locally (see the capture instructions in [Screenshots](#screenshots) below / [`docs/development.md`](docs/development.md)).
+Captured screens live in `screenshorts/`. To capture a missing one: run the app (`npm run dev:server` + `npm run dev:client`), sign in with the role noted for the slot, save the image under the exact filename shown, and refresh this page. Full steps are in [`docs/development.md`](docs/development.md#screenshots).
 
-| Screen | Image |
-| --- | --- |
-| Sign-in page | ![Sign-in page](screenshorts/signinPage.png) |
-| Customer dashboard | ![Customer dashboard](screenshorts/coustomerDashboard.png) |
-| Register page | _To be captured — `screenshorts/registerPage.png`_ |
-| Ticket details & comments | _To be captured — `screenshorts/ticketDetails.png`_ |
-| Admin dashboard | _To be captured — `screenshorts/adminDashboard.png`_ |
-| All tickets (admin) | _To be captured — `screenshorts/adminTickets.png`_ |
+| Screen | Sign in as | Image |
+| --- | --- | --- |
+| Sign-in page | — (logged out, `/login`) | ![Sign-in page](screenshorts/signinPage.png) |
+| Customer dashboard | Customer (`/dashboard`) | ![Customer dashboard](screenshorts/coustomerDashboard.png) |
+| Register page | — (logged out, `/register`) | _To be captured — save as `screenshorts/registerPage.png`_ |
+| Ticket details & comments | Owner customer (`/tickets/:id`, with at least one admin reply visible) | _To be captured — save as `screenshorts/ticketDetails.png`_ |
+| Admin dashboard | Admin (`/admin/dashboard`) | _To be captured — save as `screenshorts/adminDashboard.png`_ |
+| All tickets (admin) | Admin (`/admin/tickets`, with filters visible) | _To be captured — save as `screenshorts/adminTickets.png`_ |
 
 ---
 
