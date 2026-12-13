@@ -265,14 +265,12 @@ npm test
 
 ## Known Limitations
 
-- **Forgot Password**: Automated email reset is not implemented because this project avoids external SMTP / paid email APIs. Users are directed to contact an administrator via the Forgot Password info page.
 - **Real-time updates**: Ticket comments use standard REST API requests rather than WebSockets/live chat.
 - **File attachments**: Ticket descriptions and comments are text-based; binary attachment storage is outside the current scope.
 - **Profile editing**: The profile page displays authenticated account details without self-service password/email modification.
 
 ## Future Improvements
 
-- Email-based password reset using a verified SMTP provider and expiring hashed reset tokens.
 - File attachment uploads using object storage (e.g., S3-compatible bucket).
 - Ticket SLA tracking and escalation notifications.
 - Audit log timeline for status, priority, and assignee changes.
