@@ -133,10 +133,10 @@ Captured screens live in `screenshorts/`. To capture a missing one: run the app 
 | --- | --- | --- |
 | Sign-in page | — (logged out, `/login`) | ![Sign-in page](screenshorts/signinPage.png) |
 | Customer dashboard | Customer (`/dashboard`) | ![Customer dashboard](screenshorts/coustomerDashboard.png) |
-| Register page | — (logged out, `/register`) | _To be captured — save as `screenshorts/registerPage.png`_ |
-| Ticket details & comments | Owner customer (`/tickets/:id`, with at least one admin reply visible) | _To be captured — save as `screenshorts/ticketDetails.png`_ |
-| Admin dashboard | Admin (`/admin/dashboard`) | _To be captured — save as `screenshorts/adminDashboard.png`_ |
-| All tickets (admin) | Admin (`/admin/tickets`, with filters visible) | _To be captured — save as `screenshorts/adminTickets.png`_ |
+| Register page | — (logged out, `/register`) | ![Register Page](screenshorts/registerPage.png) |
+| Ticket details & comments | Owner customer (`/tickets/:id`, with at least one admin reply visible) | ![Ticket Details](screenshorts/ticketDetails.png) |
+| Admin dashboard | Admin (`/admin/dashboard`) | ![Admin Dashboard](screenshorts/adminDashboard.png) |
+| All tickets (admin) | Admin (`/admin/tickets`, with filters visible) | ![Admin Tickets](screenshorts/adminTickets.png) |
 
 ---
 
