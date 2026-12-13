@@ -22,6 +22,8 @@ Growing teams often handle customer support requests across disconnected emails 
 
 ### Customer Portal
 - Account registration (always creates a `customer` role) and login/logout.
+- Real **Forgot Password / Reset Password** workflow using hashed expiring tokens via SMTP.
+- Real **Email Verification** workflow with verified/unverified status badge and resend button on Profile.
 - Editable Profile (update full name and change password with current-password verification).
 - Personal dashboard backed by real MongoDB aggregations (total, open, in-progress, resolved, recent tickets).
 - Create support tickets with title, description, category, priority, and auto-generated `SD-YYYY-NNNN` ticket references.
@@ -38,6 +40,7 @@ Growing teams often handle customer support requests across disconnected emails 
 - Assign or unassign tickets to active administrator accounts.
 - Ticket Activity / Audit Log recording creation, edits, status/priority changes, assignments, and replies.
 - User Management console to search/filter users, inspect ticket counts, and activate/deactivate accounts (self-deactivation prevented).
+- **Email & SMTP Settings** (`/admin/settings`) supporting any SMTP provider (Gmail App Password, Resend SMTP, AWS SES, Brevo, Mailgun) with AES-256-GCM encrypted password storage, per-event notification toggles, and a **Send Test Email** button.
 - View customer details and delete inappropriate/duplicate tickets (cascades comments & activity logs).
 
 ---
@@ -61,9 +64,9 @@ Growing teams often handle customer support requests across disconnected emails 
 ## Technology Stack
 
 - **Frontend**: React 19, Vite, JavaScript (ES6+), Tailwind CSS v4, React Router DOM v7, Axios, Lucide React
-- **Backend**: Node.js, Express.js v4, JavaScript (ES Modules), Zod validation
+- **Backend**: Node.js, Express.js v4, JavaScript (ES Modules), Zod v4 validation, Nodemailer
 - **Database**: MongoDB & Mongoose ODM v8
-- **Security**: `bcrypt`, `jsonwebtoken` (HTTP-only cookies), double-submit CSRF protection, `helmet`, `cors`, `express-rate-limit`, `cookie-parser`, `dotenv`
+- **Security**: `bcrypt`, `jsonwebtoken` (HTTP-only cookies), double-submit CSRF protection, AES-256-GCM SMTP secret encryption, SHA-256 hashed reset/verification tokens, `helmet`, `cors` (403 on disallowed origins), `express-rate-limit`, `cookie-parser`, `dotenv`
 - **Testing**: Node.js built-in test runner (`node:test`) + Supertest (backend), Vitest + React Testing Library + jsdom (frontend)
 
 ---
@@ -82,12 +85,12 @@ FriggaCloudLabs2/
 │   │   ├── config/           # env.js, db.js
 │   │   ├── controllers/      # auth, ticket, comment, dashboard, admin
 │   │   ├── middleware/       # auth, role, csrf, rateLimit, validate, error
-│   │   ├── models/           # User, Ticket, Comment, Counter
+│   │   ├── models/           # User, Ticket, Comment, ActivityLog, Counter, EmailSettings
 │   │   ├── routes/           # auth, ticket, comment, dashboard, admin
 │   │   ├── scripts/          # seedAdmin.js
-│   │   ├── services/         # auth.service.js, ticket.service.js
-│   │   ├── utils/            # ApiError, asyncHandler, generateTicketNumber
-│   │   ├── validators/       # Zod schemas
+│   │   ├── services/         # auth.service.js, ticket.service.js, email.service.js
+│   │   ├── utils/            # ApiError, asyncHandler, crypto, generateTicketNumber
+│   │   ├── validators/       # Zod v4 schemas
 │   │   ├── app.js            # Express app (exported for Supertest)
 │   │   └── server.js         # Server entry point
 │   └── tests/                # Isolated test DB + Supertest specs
@@ -100,7 +103,7 @@ FriggaCloudLabs2/
         ├── context/          # AuthContext, ToastContext
         ├── hooks/            # useDebounce
         ├── pages/            # auth/, customer/, admin/, common/
-        ├── services/         # api.js, auth, ticket, dashboard
+        ├── services/         # api.js, auth, ticket, dashboard, settings
         ├── test/             # Vitest + RTL setup and specs
         ├── utils/            # constants.js, formatters.js
         ├── App.jsx
@@ -111,9 +114,11 @@ FriggaCloudLabs2/
 
 ## Database Schema Overview
 
-- **`User`**: `name`, `email` (unique, lowercase), `password` (bcrypt hash, `select: false`), `role` (`customer` | `admin`), `isActive`, `createdAt`, `updatedAt`. Indexed on `email` and `role`.
+- **`User`**: `name`, `email` (unique, lowercase), `password` (bcrypt hash, `select: false`), `role` (`customer` | `admin`), `isActive`, `emailVerified`, hashed expiring fields for email verification & password reset (`select: false`), `createdAt`, `updatedAt`. Indexed on `email` and `role`.
 - **`Ticket`**: `ticketNumber` (unique `SD-YYYY-NNNN`), `title`, `description`, `category`, `priority` (`low` | `medium` | `high`), `status` (`open` | `in_progress` | `resolved` | `closed`), `customer` (ref `User`), `assignedTo` (ref `User`, nullable), `createdAt`, `updatedAt`. Indexed on `ticketNumber`, `{ customer, createdAt }`, `status`, `priority`, `createdAt`, and `assignedTo`.
 - **`Comment`**: `ticket` (ref `Ticket`), `author` (ref `User`), `message`, `createdAt`, `updatedAt`. Compound index on `{ ticket, createdAt }`.
+- **`ActivityLog`**: `ticket` (ref `Ticket`), `actor` (ref `User`), `action`, `details`, `createdAt`. Compound index on `{ ticket, createdAt }`.
+- **`EmailSettings`**: Singleton configuration document (`_id: "default"`) storing SMTP host/port/SSL/user, `smtpPasswordEncrypted` (AES-256-GCM, `select: false`), sender info, `appBaseUrl`, and per-event notification toggles.
 - **`Counter`**: Atomic sequence counter for collision-safe `SD-YYYY-NNNN` ticket numbers.
 
 ---
@@ -131,17 +136,21 @@ All responses follow a consistent envelope:
 | `POST` | `/api/auth/register` | Public (rate-limited) | Register a customer account |
 | `POST` | `/api/auth/login` | Public (rate-limited) | Log in and set HTTP-only JWT cookie |
 | `POST` | `/api/auth/logout` | Public (CSRF-protected) | Clear auth cookie |
+| `POST` | `/api/auth/forgot-password` | Public (rate-limited, CSRF) | Request a password reset link (generic 200 response) |
+| `POST` | `/api/auth/reset-password` | Public (rate-limited, CSRF) | Reset password using hashed expiring token |
+| `POST` | `/api/auth/verify-email` | Public (CSRF-protected) | Verify user email using hashed expiring token |
+| `POST` | `/api/auth/resend-verification` | Authenticated (rate-limited, CSRF) | Resend email verification link |
 | `GET` | `/api/auth/me` | Authenticated | Return current user profile |
 | `PATCH` | `/api/auth/profile` | Authenticated | Update authenticated user's full name |
 | `PATCH` | `/api/auth/password` | Authenticated | Change password (verifies current password) |
-| `POST` | `/api/tickets` | Customer | Create a ticket (`status: "open"`) |
+| `POST` | `/api/tickets` | Customer | Create a ticket (`status: "open"`) and trigger confirmation email |
 | `GET` | `/api/tickets` | Customer / Admin | List tickets (scoped for customer) with search, filters, sort, pagination |
 | `GET` | `/api/tickets/:id` | Owner / Admin | Get single ticket details |
 | `GET` | `/api/tickets/:id/activity` | Owner / Admin | Ticket activity / audit log |
 | `PATCH` | `/api/tickets/:id` | Owner (open) / Admin | Edit ticket details |
 | `DELETE` | `/api/tickets/:id` | Owner (open, no admin activity) / Admin | Delete ticket, comments, and activity logs |
 | `GET` | `/api/tickets/:id/comments` | Owner / Admin | List comments chronologically |
-| `POST` | `/api/tickets/:id/comments` | Owner / Admin | Add a comment |
+| `POST` | `/api/tickets/:id/comments` | Owner / Admin | Add a comment and trigger reply email notification |
 | `GET` | `/api/dashboard/customer` | Customer | Customer ticket counts and recent tickets |
 | `GET` | `/api/dashboard/admin` | Admin | Overall counts, distributions, recent tickets, activity |
 | `GET` | `/api/admin/tickets` | Admin | List all tickets with search, category, status, priority, assignee, date range, pagination |
@@ -149,9 +158,12 @@ All responses follow a consistent envelope:
 | `GET` | `/api/admin/admins` | Admin | List active admin users for assignment dropdown |
 | `GET` | `/api/admin/users` | Admin | List users with ticket counts, search, role/status filters, pagination |
 | `PATCH` | `/api/admin/users/:id/status` | Admin | Activate/deactivate a user account |
-| `PATCH` | `/api/admin/tickets/:id/status` | Admin | Update ticket status |
+| `PATCH` | `/api/admin/tickets/:id/status` | Admin | Update ticket status and notify customer |
 | `PATCH` | `/api/admin/tickets/:id/priority` | Admin | Update ticket priority |
 | `PATCH` | `/api/admin/tickets/:id/assign` | Admin | Assign or unassign ticket |
+| `GET` | `/api/admin/settings/email` | Admin | Retrieve SMTP & notification settings (password never returned) |
+| `PATCH` | `/api/admin/settings/email` | Admin | Save SMTP & notification settings (password encrypted at rest) |
+| `POST` | `/api/admin/settings/email/test` | Admin | Send a test email to verify SMTP credentials |
 
 ---
 
@@ -174,8 +186,9 @@ All responses follow a consistent envelope:
 
 ### 2. Install Dependencies
 ```bash
-npm --prefix server install
-npm --prefix client install
+cd server && npm install
+cd ../client && npm install
+cd ..
 ```
 
 ### 3. Configure Environment Variables
@@ -193,6 +206,9 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017/supportdesk_test
 JWT_SECRET=replace_with_a_long_random_secret_at_least_32_characters
 JWT_EXPIRES_IN=1d
 CLIENT_URL=http://localhost:5173
+COOKIE_SAME_SITE=lax
+# Optional: separate key used to encrypt SMTP passwords stored in MongoDB
+EMAIL_ENCRYPTION_KEY=replace_with_a_separate_random_key
 ADMIN_NAME=SupportDesk Admin
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=change_this_password
@@ -239,14 +255,15 @@ npm test
 ```
 
 ### Verified Test Results
-- **Backend (`node tests/run.js` + Supertest)**: **28 passed, 0 failed** (auth, duplicate email, invalid password, unauthorized access, role enforcement, CSRF verification, invalid ObjectId handling, ticket CRUD, ownership isolation, open ticket with admin comment deletion guard, non-admin assignment rejection, activity log, admin filters/pagination, CSV export, profile update & password change, user management & inactive-user blocking, dashboard counts, cascade delete).
+- **Backend (`node tests/run.js` + Supertest)**: **34 passed, 0 failed** (auth, duplicate email, invalid password, unauthorized access, role enforcement, CSRF verification, invalid ObjectId handling, ticket CRUD, ownership isolation, open ticket with admin comment deletion guard, non-admin assignment rejection, activity log, admin filters/pagination, CSV export, profile update & password change, user management & inactive-user blocking, AES-256-GCM SMTP secret encryption, admin email settings RBAC, forgot/reset password & token expiry/reuse protection, email verification, dashboard counts, cascade delete).
 - **Frontend (Vitest + React Testing Library)**: **8 passed, 0 failed** (status badge rendering, loading/error states, login/register/create-ticket/profile-password validation, `ProtectedRoute` unauthenticated & role redirects).
 
 ### Production Deployment Notes
 - **Single-origin deployment (recommended)**: Run `npm run build:client` and start the server (`npm run start:server`). Express automatically serves `client/dist` with SPA fallback routing for non-`/api` paths.
 - **Cross-origin deployment**: Set comma-separated `CLIENT_URL` origins and `COOKIE_SAME_SITE=none` in `server/.env` over HTTPS. The frontend caches the CSRF token in memory as a fallback when cookies are cross-origin.
 - **Health monitoring**: `GET /api/health` returns `200` when MongoDB is connected and `503` when disconnected.
-- **Known dependency audit note**: `server` currently uses `mongoose@8.x` and `zod@3.x` for stability; `npm audit` lists advisories fixed only in major upgrades (`mongoose@9.x`, `zod@4.x`). Client has **0** production vulnerabilities.
+- **Email delivery**: Sign in as Admin → **Email Settings** (`/admin/settings`) to configure SMTP credentials (e.g., Resend SMTP, AWS SES, or Gmail App Password), enable notifications, and send a test email.
+- **Dependency security note**: `zod` has been upgraded to **`4.6.7`** (resolving `GHSA-mrhx-c7xc-m3w5`). `server` retains `mongoose@8.24.13` (`mongodb@6.20.0`), which has remaining advisories fixed only in a major upgrade to `mongoose@9.x` (recommended before deploying with `mongodb+srv://` Atlas URIs). Client has **0** production vulnerabilities.
 
 ---
 
@@ -256,8 +273,9 @@ npm test
 - **HTTP-only JWT cookies**: Signed JWT stored in an `httpOnly`, `sameSite: 'lax'`, `secure` (in production) cookie.
 - **CSRF protection**: Double-submit cookie strategy (`XSRF-TOKEN` cookie matched against `X-CSRF-Token` header via `crypto.timingSafeEqual` on all state-changing requests).
 - **Backend RBAC**: Every route verifies JWT session and role/ownership from MongoDB; frontend payloads never control `role` or `customer`.
-- **Hardening**: `helmet` headers, explicit `cors` origin allowlist with credentials, `express-rate-limit` on `/api/auth/login` and `/api/auth/register`.
-- **Input safety**: `zod` validation on all payloads and queries, ObjectId validation before queries, regex escaping on search queries, centralized error handling hiding internal stack traces in production.
+- **Hardening**: `helmet` headers, explicit `cors` origin allowlist with credentials (disallowed origins return HTTP `403`), `express-rate-limit` on sensitive authentication and password-reset endpoints.
+- **Email & secret safety**: SMTP passwords are encrypted at rest with AES-256-GCM and never returned in API responses; password reset and email verification tokens are stored only as SHA-256 hashes with expiry.
+- **Input safety**: `zod` v4 validation on all payloads and queries, ObjectId validation before queries, regex escaping on search queries, centralized error handling hiding internal stack traces in production.
 
 > **Local development vs. production cookies**: In development (`NODE_ENV=development`), `secure: false` allows HTTP localhost testing over the Vite proxy. In production (`NODE_ENV=production`), `secure: true` enforces HTTPS-only cookie transmission.
 
@@ -267,13 +285,13 @@ npm test
 
 - **Real-time updates**: Ticket comments use standard REST API requests rather than WebSockets/live chat.
 - **File attachments**: Ticket descriptions and comments are text-based; binary attachment storage is outside the current scope.
-- **Profile editing**: The profile page displays authenticated account details without self-service password/email modification.
 
 ## Future Improvements
 
 - File attachment uploads using object storage (e.g., S3-compatible bucket).
 - Ticket SLA tracking and escalation notifications.
-- Audit log timeline for status, priority, and assignee changes.
+- Mongoose 9 migration before production MongoDB Atlas (`mongodb+srv://`) deployment.
+- ESLint/Prettier and GitHub Actions CI pipeline.
 
 ---
 
