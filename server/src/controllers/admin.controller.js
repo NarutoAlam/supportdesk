@@ -1,6 +1,11 @@
 import { Ticket } from '../models/Ticket.js';
 import { User } from '../models/User.js';
 import {
+  getOrCreateEmailSettings,
+  sendTestEmail,
+  sendTicketStatusEmail,
+} from '../services/email.service.js';
+import {
   assignTicket,
   buildTicketFilter,
   listTickets,
@@ -9,6 +14,7 @@ import {
 } from '../services/ticket.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { encryptSecret } from '../utils/crypto.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -211,6 +217,10 @@ export const updateStatus = asyncHandler(async (req, res) => {
 
   const ticket = await populateTicketQuery(Ticket.findById(existing._id));
 
+  if (prevStatus !== req.body.status) {
+    sendTicketStatusEmail(ticket, ticket.customer, prevStatus).catch(() => {});
+  }
+
   res.status(200).json({
     success: true,
     message: 'Ticket status updated successfully',
@@ -259,5 +269,64 @@ export const assign = asyncHandler(async (req, res) => {
       ? 'Ticket assigned successfully'
       : 'Ticket unassigned successfully',
     data: { ticket },
+  });
+});
+
+export const getEmailSettings = asyncHandler(async (req, res) => {
+  const settings = await getOrCreateEmailSettings({ includeSecret: true });
+
+  res.status(200).json({
+    success: true,
+    message: 'Email settings retrieved successfully',
+    data: { settings: settings.toSafeObject() },
+  });
+});
+
+export const updateEmailSettings = asyncHandler(async (req, res) => {
+  const settings = await getOrCreateEmailSettings({ includeSecret: true });
+
+  settings.enabled = req.body.enabled;
+  settings.smtpHost = req.body.smtpHost;
+  settings.smtpPort = req.body.smtpPort;
+  settings.smtpSecure = req.body.smtpSecure;
+  settings.smtpUser = req.body.smtpUser;
+  settings.fromName = req.body.fromName;
+  settings.fromEmail = req.body.fromEmail;
+  settings.appBaseUrl = req.body.appBaseUrl;
+
+  if (req.body.clearPassword) {
+    settings.smtpPasswordEncrypted = '';
+  } else if (typeof req.body.smtpPassword === 'string' && req.body.smtpPassword.length > 0) {
+    settings.smtpPasswordEncrypted = encryptSecret(req.body.smtpPassword);
+  }
+
+  if (req.body.notifications) {
+    settings.notifications = {
+      emailVerification: req.body.notifications.emailVerification,
+      ticketCreated: req.body.notifications.ticketCreated,
+      ticketReply: req.body.notifications.ticketReply,
+      ticketStatusChanged: req.body.notifications.ticketStatusChanged,
+    };
+  }
+
+  await settings.save();
+
+  res.status(200).json({
+    success: true,
+    message: 'Email & SMTP settings saved successfully',
+    data: { settings: settings.toSafeObject() },
+  });
+});
+
+export const testEmailSettings = asyncHandler(async (req, res) => {
+  const result = await sendTestEmail(req.body.toEmail);
+  if (!result.sent) {
+    throw new ApiError(400, result.reason || 'Failed to send test email.');
+  }
+
+  res.status(200).json({
+    success: true,
+    message: `Test email sent successfully to ${req.body.toEmail}.`,
+    data: { messageId: result.messageId },
   });
 });

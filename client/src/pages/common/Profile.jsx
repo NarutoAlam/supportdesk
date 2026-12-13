@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Calendar, KeyRound, Mail, ShieldCheck, User as UserIcon } from 'lucide-react';
+import {
+  BadgeCheck,
+  Calendar,
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  User as UserIcon,
+} from 'lucide-react';
 import { FormInput } from '../../components/common/FormInput';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -27,6 +34,19 @@ export const Profile = () => {
   });
   const [passwordErrors, setPasswordErrors] = useState({});
   const [savingPassword, setSavingPassword] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const res = await authService.resendVerification();
+      showToast(res.message, res.data?.emailSent ? 'success' : 'info');
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Could not resend verification email.'), 'error');
+    } finally {
+      setResendingVerify(false);
+    }
+  };
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -106,9 +126,26 @@ export const Profile = () => {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-slate-900">{user?.name}</h2>
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 capitalize mt-1">
-                {user?.role} account
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 capitalize">
+                  {user?.role} account
+                </span>
+                {user?.emailVerified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    Email verified
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendingVerify}
+                    className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 hover:bg-amber-100 transition-colors disabled:opacity-60"
+                  >
+                    {resendingVerify ? 'Sending...' : 'Unverified · Resend link'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

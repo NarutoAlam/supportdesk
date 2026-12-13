@@ -5,12 +5,15 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AllTickets } from './pages/admin/AllTickets';
+import { AdminEmailSettings } from './pages/admin/EmailSettings';
 import { AdminUsers } from './pages/admin/Users';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { Login } from './pages/auth/Login';
 import { NotFound } from './pages/auth/NotFound';
 import { Register } from './pages/auth/Register';
+import { ResetPassword } from './pages/auth/ResetPassword';
 import { Unauthorized } from './pages/auth/Unauthorized';
+import { VerifyEmail } from './pages/auth/VerifyEmail';
 import { Profile } from './pages/common/Profile';
 import { TicketDetails } from './pages/common/TicketDetails';
 import { CreateTicket } from './pages/customer/CreateTicket';
@@ -40,6 +43,8 @@ export const App = () => (
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
           {/* Customer Routes */}
@@ -114,6 +119,14 @@ export const App = () => (
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminUsers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminEmailSettings />
               </ProtectedRoute>
             }
           />

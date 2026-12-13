@@ -1,11 +1,18 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
+import { AUTH_COOKIE_NAME } from '../middleware/auth.middleware.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { AUTH_COOKIE_NAME } from '../middleware/auth.middleware.js';
+import { generateRawToken, hashToken } from '../utils/crypto.js';
+import {
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from './email.service.js';
 
 const SALT_ROUNDS = 12;
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
+const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 export const signAuthToken = (user) =>
   jwt.sign({ sub: user._id.toString(), role: user.role }, env.jwtSecret, {
@@ -42,6 +49,7 @@ export const registerCustomer = async ({ name, email, password }) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+  const rawVerifyToken = generateRawToken();
 
   // Public registration ALWAYS creates a customer account.
   const user = await User.create({
@@ -50,7 +58,13 @@ export const registerCustomer = async ({ name, email, password }) => {
     password: hashedPassword,
     role: 'customer',
     isActive: true,
+    emailVerified: false,
+    emailVerificationTokenHash: hashToken(rawVerifyToken),
+    emailVerificationExpires: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
   });
+
+  // Non-blocking verification email (no-op if SMTP is disabled)
+  sendVerificationEmail(user, rawVerifyToken).catch(() => {});
 
   const token = signAuthToken(user);
   return { user: user.toSafeObject(), token };
@@ -114,4 +128,76 @@ export const changeUserPassword = async (
 
   user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
   await user.save();
+};
+
+export const requestPasswordReset = async (email) => {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail, isActive: true });
+
+  // Always succeed silently to prevent account enumeration
+  if (!user) {
+    return;
+  }
+
+  const rawToken = generateRawToken();
+  user.passwordResetTokenHash = hashToken(rawToken);
+  user.passwordResetExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+  await user.save();
+
+  await sendPasswordResetEmail(user, rawToken);
+};
+
+export const resetPasswordWithToken = async (rawToken, newPassword) => {
+  const tokenHash = hashToken(rawToken);
+  const user = await User.findOne({
+    passwordResetTokenHash: tokenHash,
+    passwordResetExpires: { $gt: new Date() },
+    isActive: true,
+  }).select('+passwordResetTokenHash +passwordResetExpires +password');
+
+  if (!user) {
+    throw new ApiError(400, 'Password reset link is invalid or has expired.');
+  }
+
+  user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  user.passwordResetTokenHash = null;
+  user.passwordResetExpires = null;
+  await user.save();
+};
+
+export const verifyEmailWithToken = async (rawToken) => {
+  const tokenHash = hashToken(rawToken);
+  const user = await User.findOne({
+    emailVerificationTokenHash: tokenHash,
+    emailVerificationExpires: { $gt: new Date() },
+  }).select('+emailVerificationTokenHash +emailVerificationExpires');
+
+  if (!user) {
+    throw new ApiError(400, 'Verification link is invalid or has expired.');
+  }
+
+  user.emailVerified = true;
+  user.emailVerificationTokenHash = null;
+  user.emailVerificationExpires = null;
+  await user.save();
+
+  return user.toSafeObject();
+};
+
+export const resendVerificationEmail = async (userId) => {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new ApiError(404, 'User account not found.');
+  }
+
+  if (user.emailVerified) {
+    throw new ApiError(400, 'Your email address is already verified.');
+  }
+
+  const rawToken = generateRawToken();
+  user.emailVerificationTokenHash = hashToken(rawToken);
+  user.emailVerificationExpires = new Date(Date.now() + VERIFY_TOKEN_TTL_MS);
+  await user.save();
+
+  return sendVerificationEmail(user, rawToken);
 };

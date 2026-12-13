@@ -5,6 +5,7 @@ import { Ticket } from '../models/Ticket.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateTicketNumber } from '../utils/generateTicketNumber.js';
+import { sendTicketCreatedEmail } from './email.service.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -144,7 +145,9 @@ export const createTicket = async (data, customerId) => {
     `Created ticket ${ticketNumber} (${ticket.priority} priority)`
   );
 
-  return populateTicketQuery(Ticket.findById(ticket._id));
+  const populated = await populateTicketQuery(Ticket.findById(ticket._id));
+  sendTicketCreatedEmail(populated, populated.customer).catch(() => {});
+  return populated;
 };
 
 export const getTicketByIdForUser = async (ticketId, user) => {

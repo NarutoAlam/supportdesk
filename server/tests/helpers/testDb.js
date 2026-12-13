@@ -9,6 +9,7 @@ import { env } from '../../src/config/env.js';
 import { ActivityLog } from '../../src/models/ActivityLog.js';
 import { Comment } from '../../src/models/Comment.js';
 import { Counter } from '../../src/models/Counter.js';
+import { EmailSettings } from '../../src/models/EmailSettings.js';
 import { Ticket } from '../../src/models/Ticket.js';
 import { User } from '../../src/models/User.js';
 
@@ -26,6 +27,7 @@ export const clearTestDb = async () => {
     Comment.deleteMany({}),
     Ticket.deleteMany({}),
     Counter.deleteMany({}),
+    EmailSettings.deleteMany({}),
     User.deleteMany({}),
   ]);
 };

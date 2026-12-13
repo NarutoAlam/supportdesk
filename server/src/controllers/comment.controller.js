@@ -1,5 +1,6 @@
 import { Comment } from '../models/Comment.js';
 import { Ticket } from '../models/Ticket.js';
+import { sendTicketReplyEmail } from '../services/email.service.js';
 import { assertTicketAccess, logActivity } from '../services/ticket.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -19,7 +20,9 @@ export const listComments = asyncHandler(async (req, res) => {
 });
 
 export const addComment = asyncHandler(async (req, res) => {
-  const ticket = await Ticket.findById(req.params.id);
+  const ticket = await Ticket.findById(req.params.id)
+    .populate('customer', 'name email role')
+    .populate('assignedTo', 'name email role');
   assertTicketAccess(ticket, req.user);
 
   const comment = await Comment.create({
@@ -37,6 +40,19 @@ export const addComment = asyncHandler(async (req, res) => {
     'author',
     'name email role'
   );
+
+  // Notify the other party non-blocking
+  const isAdminAuthor = req.user.role === 'admin';
+  const recipient = isAdminAuthor ? ticket.customer : ticket.assignedTo;
+  if (recipient && recipient._id?.toString() !== req.user._id.toString()) {
+    sendTicketReplyEmail({
+      ticket,
+      recipient,
+      author: populated.author,
+      message: req.body.message,
+      isAdminRecipient: !isAdminAuthor,
+    }).catch(() => {});
+  }
 
   res.status(201).json({
     success: true,

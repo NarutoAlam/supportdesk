@@ -48,6 +48,7 @@ export const env = {
   clientUrl: clientUrls[0] || 'http://localhost:5173',
   clientUrls,
   cookieSameSite,
+  emailEncryptionKey: process.env.EMAIL_ENCRYPTION_KEY || '',
   adminName: process.env.ADMIN_NAME || 'SupportDesk Admin',
   adminEmail: process.env.ADMIN_EMAIL || '',
   adminPassword: process.env.ADMIN_PASSWORD || '',

@@ -77,3 +77,43 @@ export const changePasswordSchema = z
       message: 'New passwords do not match',
     }
   );
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string({ error: 'Email is required' })
+    .trim()
+    .toLowerCase()
+    .email('Please provide a valid email address'),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z
+      .string({ error: 'Reset token is required' })
+      .trim()
+      .min(10, 'Invalid reset token'),
+    password: z
+      .string({ error: 'New password is required' })
+      .min(8, 'Password must be at least 8 characters')
+      .max(72, 'Password cannot exceed 72 characters')
+      .regex(
+        /^(?=.*[A-Za-z])(?=.*\d).+$/,
+        'Password must include at least one letter and one number'
+      ),
+    confirmPassword: z.string().optional(),
+  })
+  .refine(
+    (data) =>
+      data.confirmPassword === undefined || data.password === data.confirmPassword,
+    {
+      path: ['confirmPassword'],
+      message: 'Passwords do not match',
+    }
+  );
+
+export const verifyEmailSchema = z.object({
+  token: z
+    .string({ error: 'Verification token is required' })
+    .trim()
+    .min(10, 'Invalid verification token'),
+});

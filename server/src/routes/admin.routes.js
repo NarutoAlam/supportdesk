@@ -2,9 +2,12 @@ import { Router } from 'express';
 import {
   assign,
   exportTicketsCsv,
+  getEmailSettings,
   listAdmins,
   listAllTickets,
   listUsers,
+  testEmailSettings,
+  updateEmailSettings,
   updatePriority,
   updateStatus,
   updateUserStatus,
@@ -16,6 +19,10 @@ import {
   validate,
   validateObjectId,
 } from '../middleware/validate.middleware.js';
+import {
+  testEmailSchema,
+  updateEmailSettingsSchema,
+} from '../validators/settings.validator.js';
 import {
   assignTicketSchema,
   listTicketsQuerySchema,
@@ -60,6 +67,20 @@ router.patch(
   validateObjectId('id'),
   validate(assignTicketSchema),
   assign
+);
+
+router.get('/settings/email', getEmailSettings);
+router.patch(
+  '/settings/email',
+  verifyCsrf,
+  validate(updateEmailSettingsSchema),
+  updateEmailSettings
+);
+router.post(
+  '/settings/email/test',
+  verifyCsrf,
+  validate(testEmailSchema),
+  testEmailSettings
 );
 
 export default router;

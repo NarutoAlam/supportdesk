@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  Mail,
   PlusCircle,
   Ticket,
   User,
@@ -20,6 +21,7 @@ export const Sidebar = ({ open, onClose }) => {
         { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { to: '/admin/tickets', label: 'All Tickets', icon: Ticket },
         { to: '/admin/users', label: 'Users', icon: Users },
+        { to: '/admin/settings', label: 'Email Settings', icon: Mail },
         { to: '/admin/profile', label: 'Profile', icon: User },
       ]
     : [

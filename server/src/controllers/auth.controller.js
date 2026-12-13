@@ -4,8 +4,12 @@ import {
   clearAuthCookie,
   loginUser,
   registerCustomer,
+  requestPasswordReset,
+  resendVerificationEmail,
+  resetPasswordWithToken,
   setAuthCookie,
   updateUserProfile,
+  verifyEmailWithToken,
 } from '../services/auth.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -74,5 +78,44 @@ export const changePassword = asyncHandler(async (req, res) => {
     success: true,
     message: 'Password changed successfully',
     data: {},
+  });
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  await requestPasswordReset(req.body.email);
+  res.status(200).json({
+    success: true,
+    message:
+      'If an account exists with that email, a password reset link has been sent.',
+    data: {},
+  });
+});
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  await resetPasswordWithToken(req.body.token, req.body.password);
+  res.status(200).json({
+    success: true,
+    message: 'Password reset successfully. You can now sign in.',
+    data: {},
+  });
+});
+
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const user = await verifyEmailWithToken(req.body.token);
+  res.status(200).json({
+    success: true,
+    message: 'Email verified successfully.',
+    data: { user },
+  });
+});
+
+export const resendVerification = asyncHandler(async (req, res) => {
+  const result = await resendVerificationEmail(req.user._id);
+  res.status(200).json({
+    success: true,
+    message: result.sent
+      ? 'Verification email sent. Please check your inbox.'
+      : `Verification token generated, but email could not be sent: ${result.reason}`,
+    data: { emailSent: Boolean(result.sent) },
   });
 });
