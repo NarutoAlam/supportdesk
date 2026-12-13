@@ -5,7 +5,13 @@ import { getInitials } from '../../utils/formatters';
 
 export const Navbar = ({ title, onOpenSidebar }) => {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isStaff = user?.role === 'admin' || user?.role === 'super_admin';
+  const profilePath =
+    user?.role === 'super_admin'
+      ? '/super-admin/profile'
+      : user?.role === 'admin'
+        ? '/admin/profile'
+        : '/profile';
 
   return (
     <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
@@ -22,7 +28,7 @@ export const Navbar = ({ title, onOpenSidebar }) => {
       </div>
 
       <div className="flex items-center gap-3">
-        {!isAdmin && (
+        {!isStaff && (
           <Link
             to="/tickets/new"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors"
@@ -33,7 +39,7 @@ export const Navbar = ({ title, onOpenSidebar }) => {
         )}
 
         <Link
-          to={isAdmin ? '/admin/profile' : '/profile'}
+          to={profilePath}
           className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-100 transition-colors"
         >
           <div className="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-semibold">

@@ -184,6 +184,15 @@ export const Register = () => {
             Sign in
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs text-slate-500">
+          Setting up a company workspace?{' '}
+          <Link
+            to="/register-org"
+            className="font-medium text-indigo-600 hover:text-indigo-700"
+          >
+            Register an Organization for API access
+          </Link>
+        </p>
       </div>
     </div>
   );
