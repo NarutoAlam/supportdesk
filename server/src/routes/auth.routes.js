@@ -7,6 +7,7 @@ import {
   login,
   logout,
   register,
+  registerOrg,
   resendVerification,
   resetPassword,
   updateProfile,
@@ -25,11 +26,19 @@ import {
   updateProfileSchema,
   verifyEmailSchema,
 } from '../validators/auth.validator.js';
+import { registerOrgSchema } from '../validators/platform.validator.js';
 
 const router = Router();
 
 router.get('/csrf-token', getCsrfToken);
 router.post('/register', authRateLimiter, validate(registerSchema), register);
+router.post(
+  '/register-org',
+  authRateLimiter,
+  verifyCsrf,
+  validate(registerOrgSchema),
+  registerOrg
+);
 router.post('/login', authRateLimiter, validate(loginSchema), login);
 router.post('/logout', verifyCsrf, logout);
 router.post(

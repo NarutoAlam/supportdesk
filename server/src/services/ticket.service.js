@@ -42,6 +42,10 @@ export const buildTicketFilter = (queryParams, scope = {}, currentUser = null) =
     filter.category = queryParams.category;
   }
 
+  if (queryParams.source && queryParams.source !== 'all') {
+    filter.source = queryParams.source;
+  }
+
   if (queryParams.assignedTo && queryParams.assignedTo !== 'all') {
     if (queryParams.assignedTo === 'unassigned') {
       filter.assignedTo = null;
@@ -89,11 +93,28 @@ export const assertTicketAccess = (ticket, user) => {
     throw new ApiError(404, 'Ticket not found.');
   }
 
+  if (user.role === 'super_admin') {
+    return;
+  }
+
+  if (user.role === 'admin') {
+    if (
+      user.organization &&
+      ticket.organization &&
+      ticket.organization.toString() !== user.organization.toString()
+    ) {
+      throw new ApiError(403, 'You do not have permission to access this ticket.');
+    }
+    return;
+  }
+
   const customerId = ticket.customer?._id
     ? ticket.customer._id.toString()
-    : ticket.customer.toString();
+    : ticket.customer
+      ? ticket.customer.toString()
+      : '';
 
-  if (user.role !== 'admin' && customerId !== user._id.toString()) {
+  if (customerId !== user._id.toString()) {
     throw new ApiError(403, 'You do not have permission to access this ticket.');
   }
 };

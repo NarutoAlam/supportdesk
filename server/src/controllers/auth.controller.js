@@ -4,6 +4,7 @@ import {
   clearAuthCookie,
   loginUser,
   registerCustomer,
+  registerOrganization,
   requestPasswordReset,
   resendVerificationEmail,
   resetPasswordWithToken,
@@ -31,6 +32,18 @@ export const register = asyncHandler(async (req, res) => {
     success: true,
     message: 'Account registered successfully',
     data: { user, csrfToken },
+  });
+});
+
+export const registerOrg = asyncHandler(async (req, res) => {
+  const { user, organization, token } = await registerOrganization(req.body);
+  setAuthCookie(res, token);
+  const csrfToken = issueCsrfToken(req, res);
+
+  res.status(201).json({
+    success: true,
+    message: 'Organization workspace created successfully',
+    data: { user, organization, csrfToken },
   });
 });
 

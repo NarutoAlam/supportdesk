@@ -9,6 +9,8 @@
     "start:server": "npm --prefix server start",
     "build:client": "npm --prefix client run build",
     "seed:admin": "npm --prefix server run seed:admin",
+    "seed:super-admin": "npm --prefix server run seed:super-admin",
+    "migrate:default-org": "npm --prefix server run migrate:default-org",
     "test:server": "npm --prefix server test",
     "test:client": "npm --prefix client test",
     "test": "npm run test:server && npm run test:client"
