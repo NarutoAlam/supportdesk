@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { AUTH_COOKIE_NAME } from '../middleware/auth.middleware.js';
+import { Organization } from '../models/Organization.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateRawToken, hashToken } from '../utils/crypto.js';
@@ -9,6 +10,11 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from './email.service.js';
+import {
+  ensureDefaultOrganization,
+  getOrCreatePlatformSettings,
+  slugifyOrgName,
+} from './platform.service.js';
 
 const SALT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -50,6 +56,7 @@ export const registerCustomer = async ({ name, email, password }) => {
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
   const rawVerifyToken = generateRawToken();
+  const defaultOrg = await ensureDefaultOrganization();
 
   // Public registration ALWAYS creates a customer account.
   const user = await User.create({
@@ -57,6 +64,7 @@ export const registerCustomer = async ({ name, email, password }) => {
     email: normalizedEmail,
     password: hashedPassword,
     role: 'customer',
+    organization: defaultOrg._id,
     isActive: true,
     emailVerified: false,
     emailVerificationTokenHash: hashToken(rawVerifyToken),
@@ -87,8 +95,90 @@ export const loginUser = async ({ email, password }) => {
     throw new ApiError(401, 'Invalid email or password.');
   }
 
+  if (user.role !== 'super_admin' && user.organization) {
+    const org = await Organization.findById(user.organization).select('isActive');
+    if (org && !org.isActive) {
+      throw new ApiError(
+        403,
+        'Your organization workspace has been suspended. Please contact platform support.'
+      );
+    }
+  }
+
   const token = signAuthToken(user);
   return { user: user.toSafeObject(), token };
+};
+
+export const registerOrganization = async ({
+  organizationName,
+  name,
+  email,
+  password,
+}) => {
+  const settings = await getOrCreatePlatformSettings();
+  if (!settings.allowOrgRegistration) {
+    throw new ApiError(
+      403,
+      'Public organization registration is currently disabled by the platform administrator.'
+    );
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const existingUser = await User.findOne({ email: normalizedEmail });
+  if (existingUser) {
+    throw new ApiError(409, 'An account with this email already exists.', [
+      { field: 'email', message: 'Email is already registered' },
+    ]);
+  }
+
+  const baseSlug = slugifyOrgName(organizationName);
+  let slug = baseSlug;
+  let suffix = 1;
+  while (await Organization.exists({ slug })) {
+    suffix += 1;
+    slug = `${baseSlug}-${suffix}`;
+  }
+
+  const organization = await Organization.create({
+    name: organizationName.trim(),
+    slug,
+    plan: 'free',
+    isActive: true,
+  });
+
+  const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+  const rawVerifyToken = generateRawToken();
+
+  const user = await User.create({
+    name: name.trim(),
+    email: normalizedEmail,
+    password: hashedPassword,
+    role: 'admin',
+    organization: organization._id,
+    isActive: true,
+    emailVerified: false,
+    emailVerificationTokenHash: hashToken(rawVerifyToken),
+    emailVerificationExpires: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
+  });
+
+  organization.owner = user._id;
+  await organization.save();
+
+  sendVerificationEmail(user, rawVerifyToken).catch((err) => {
+    console.error('[Email Error] Org admin verification:', err.message);
+  });
+
+  const token = signAuthToken(user);
+  return {
+    user: user.toSafeObject(),
+    organization: {
+      id: organization._id,
+      name: organization.name,
+      slug: organization.slug,
+      plan: organization.plan,
+    },
+    token,
+  };
 };
 
 export const updateUserProfile = async (userId, { name }) => {

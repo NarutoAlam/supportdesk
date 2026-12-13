@@ -19,12 +19,13 @@ export const Login = () => {
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && isAuthenticated) {
-    return (
-      <Navigate
-        to={user.role === 'admin' ? '/admin/dashboard' : '/dashboard'}
-        replace
-      />
-    );
+    const dest =
+      user.role === 'super_admin'
+        ? '/super-admin/dashboard'
+        : user.role === 'admin'
+          ? '/admin/dashboard'
+          : '/dashboard';
+    return <Navigate to={dest} replace />;
   }
 
   const validate = () => {
@@ -52,7 +53,11 @@ export const Login = () => {
       const loggedInUser = await login({ email: email.trim(), password });
       showToast(`Welcome back, ${loggedInUser.name}!`, 'success');
       const fallback =
-        loggedInUser.role === 'admin' ? '/admin/dashboard' : '/dashboard';
+        loggedInUser.role === 'super_admin'
+          ? '/super-admin/dashboard'
+          : loggedInUser.role === 'admin'
+            ? '/admin/dashboard'
+            : '/dashboard';
       const from = location.state?.from?.pathname;
       navigate(from && !from.startsWith('/login') ? from : fallback, {
         replace: true,

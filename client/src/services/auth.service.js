@@ -8,6 +8,10 @@ export const authService = {
     const { data } = await api.post('/auth/register', payload);
     return data.data.user;
   },
+  async registerOrg(payload) {
+    const { data } = await api.post('/auth/register-org', payload);
+    return data.data.user;
+  },
   async login(payload) {
     const { data } = await api.post('/auth/login', payload);
     return data.data.user;

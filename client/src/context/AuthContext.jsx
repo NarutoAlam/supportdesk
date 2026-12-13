@@ -46,6 +46,12 @@ export const AuthProvider = ({ children }) => {
     return newUser;
   }, []);
 
+  const registerOrg = useCallback(async (payload) => {
+    const newUser = await authService.registerOrg(payload);
+    setUser(newUser);
+    return newUser;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -65,11 +71,12 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated: Boolean(user),
       login,
       register,
+      registerOrg,
       logout,
       updateUser,
       refreshUser: checkSession,
     }),
-    [user, loading, login, register, logout, updateUser, checkSession]
+    [user, loading, login, register, registerOrg, logout, updateUser, checkSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

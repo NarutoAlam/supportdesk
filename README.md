@@ -20,6 +20,22 @@ Growing teams often handle customer support requests across disconnected emails 
 
 ## Features
 
+### Super Admin Console (Platform Owner)
+- Separate `super_admin` tier seeded strictly via `npm run seed:super-admin` from `server/.env` (never registerable publicly).
+- Platform overview dashboard (`/super-admin/dashboard`) with real MongoDB KPIs across organizations, users, tickets (portal vs API), active API keys, and API requests (24h / 7d).
+- Organization management (`/super-admin/organizations`) to search/filter workspaces, change plans (`free` / `pro`), override quotas, and **suspend/reactivate** organizations (immediately blocking logins and API keys).
+- API oversight (`/super-admin/api-keys`) showing metadata only (prefix, status, last used — never raw secrets) with **Emergency Revoke**.
+- Global platform settings (`/super-admin/settings`) for public organization registration toggle, maintenance banner, and default plan quotas.
+- Immutable `PlatformAuditLog` (`/super-admin/audit-logs`) recording every sensitive Super Admin action.
+
+### Developer API & Multi-Tenant Workspaces (`/api/v1/*`)
+- Companies can register isolated organization workspaces at `/register-org`.
+- Secure API keys (`sd_live_...`) stored solely as **SHA-256 hashes** with masked prefixes, **shown once on creation**, scopes (`tickets:read`, `tickets:write`, `comments:read`, `comments:write`), optional expiry, rotation, revocation, and plan quota enforcement (`/admin/api-keys`).
+- Built-in **Quickstart code snippets** (`cURL`, `Node.js`, `Python`).
+- Public versioned REST API (`POST/GET /api/v1/tickets`, `GET/PATCH /api/v1/tickets/:id`, `GET/POST /api/v1/tickets/:id/comments`) with `Authorization: Bearer` / `X-API-Key`, per-key rate limiting (`X-RateLimit-*` headers), `Idempotency-Key` support (24h TTL), and external requester mapping (`requesterName`, `requesterEmail`, `externalUserId`).
+- 30-day TTL **API Logs & Usage** dashboard (`/admin/api-logs`) with request stats and filtering.
+- Incoming API tickets display a distinct **`API` source badge** and external requester details in the org inbox.
+
 ### Customer Portal
 - Registration (always creates a `customer` role), login/logout.
 - Forgot-password / reset-password workflow using hashed, expiring tokens sent by email.
@@ -177,6 +193,9 @@ What each suite covers, and the exact counts, are documented in [`docs/developme
 ## Future Improvements
 
 - File attachment uploads using object storage (e.g., S3-compatible bucket).
+- Signed outbound **Webhooks** (HMAC-SHA256 + SSRF guard) for ticket and comment events.
+- Embeddable **JS Help Widget** using publishable keys (`sd_pk_...`) and per-org allowed origins.
+- Interactive **OpenAPI / Swagger UI** documentation at `/api/docs`.
 - Ticket SLA tracking and escalation notifications.
 - Mongoose 9 migration before production MongoDB Atlas deployment.
 - ESLint/Prettier and a GitHub Actions CI pipeline.
