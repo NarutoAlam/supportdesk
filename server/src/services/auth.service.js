@@ -64,7 +64,11 @@ export const registerCustomer = async ({ name, email, password }) => {
   });
 
   // Non-blocking verification email (no-op if SMTP is disabled)
-  sendVerificationEmail(user, rawVerifyToken).catch(() => {});
+  try {
+    await sendVerificationEmail(user, rawVerifyToken);
+  } catch (err) {
+    console.error(`Failed to send verification email to ${user.email}:`, err.message);
+  }
 
   const token = signAuthToken(user);
   return { user: user.toSafeObject(), token };

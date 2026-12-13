@@ -218,7 +218,11 @@ export const updateStatus = asyncHandler(async (req, res) => {
   const ticket = await populateTicketQuery(Ticket.findById(existing._id));
 
   if (prevStatus !== req.body.status) {
-    sendTicketStatusEmail(ticket, ticket.customer, prevStatus).catch(() => {});
+    try {
+      await sendTicketStatusEmail(ticket, ticket.customer, prevStatus);
+    } catch (err) {
+      console.error(`Failed to send ticket status email for ticket ${ticket._id}:`, err.message);
+    }
   }
 
   res.status(200).json({

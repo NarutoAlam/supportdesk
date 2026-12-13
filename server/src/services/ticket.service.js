@@ -146,7 +146,11 @@ export const createTicket = async (data, customerId) => {
   );
 
   const populated = await populateTicketQuery(Ticket.findById(ticket._id));
-  sendTicketCreatedEmail(populated, populated.customer).catch(() => {});
+  try {
+    await sendTicketCreatedEmail(populated, populated.customer);
+  } catch (err) {
+    console.error(`Failed to send ticket created email for ${populated.ticketNumber}:`, err.message);
+  }
   return populated;
 };
 

@@ -45,13 +45,17 @@ export const addComment = asyncHandler(async (req, res) => {
   const isAdminAuthor = req.user.role === 'admin';
   const recipient = isAdminAuthor ? ticket.customer : ticket.assignedTo;
   if (recipient && recipient._id?.toString() !== req.user._id.toString()) {
-    sendTicketReplyEmail({
-      ticket,
-      recipient,
-      author: populated.author,
-      message: req.body.message,
-      isAdminRecipient: !isAdminAuthor,
-    }).catch(() => {});
+    try {
+      await sendTicketReplyEmail({
+        ticket,
+        recipient,
+        author: populated.author,
+        message: req.body.message,
+        isAdminRecipient: !isAdminAuthor,
+      });
+    } catch (err) {
+      console.error(`Failed to send comment reply email for ticket ${ticket._id}:`, err.message);
+    }
   }
 
   res.status(201).json({
